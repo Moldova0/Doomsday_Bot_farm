@@ -1,6 +1,6 @@
-# Warabey Farm — Doomsday Bot
+# Farm Bot — Doomsday Bot
 
-Публичный канал обновлений Windows x64 для Warabey Farm.
+Публичный канал обновлений Windows x64 для Farm Bot.
 
 - Готовые файлы программы публикуются в разделе **Releases**.
 - Автообновление читает последний стабильный релиз GitHub и загружает `DoomsdayBot.exe`.

@@ -42,4 +42,4 @@ jobs:
             echo "A different release with this tag already exists. Refusing to overwrite."
             exit 1
           fi
-          gh release create "$tag" DoomsdayBot.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Warabey Farm $version" --notes "Windows x64. Automatic update. Local profiles and templates are preserved." --latest
+          gh release create "$tag" DoomsdayBot.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Farm Bot $version" --notes "Windows x64. Automatic update. Local profiles and templates are preserved." --latest
