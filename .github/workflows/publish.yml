@@ -67,4 +67,7 @@ jobs:
             echo "A different release with this tag already exists. Refusing to overwrite."
             exit 1
           fi
-          gh release create "$tag" DoomsdayBot.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Farm Bot $version" --notes "Windows x64. Automatic update. Local profiles and templates are preserved." --latest
+          zip -q -j Farm_Bot_Windows.zip DoomsdayBot.exe
+          test "$(unzip -Z1 Farm_Bot_Windows.zip)" = "DoomsdayBot.exe"
+          test "$(unzip -p Farm_Bot_Windows.zip DoomsdayBot.exe | sha256sum | cut -d' ' -f1)" = "$digest"
+          gh release create "$tag" DoomsdayBot.exe Farm_Bot_Windows.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Farm Bot $version" --notes "Windows x64. Automatic update. Local profiles and templates are preserved." --latest
