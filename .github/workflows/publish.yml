@@ -10,7 +10,32 @@ concurrency:
   group: warabey-release
   cancel-in-progress: false
 jobs:
+  windows-test:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - name: Test exact release on Microsoft .NET Framework
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          git init -q
+          git -c core.autocrlf=false fetch --depth=1 "https://github.com/$env:GITHUB_REPOSITORY.git" "$env:GITHUB_SHA"
+          git -c core.autocrlf=false checkout --detach FETCH_HEAD
+          $exe = Join-Path $PWD 'release/DoomsdayBot.exe'
+          $expected = (Get-Content -Raw 'release/sha256.txt').Trim()
+          $actual = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw 'Release hash mismatch' }
+          $report = Join-Path $env:RUNNER_TEMP 'farm-bot-test.txt'
+          $p = Start-Process -FilePath $exe -ArgumentList @('--self-test-ci', ('"{0}"' -f $report)) -Wait -PassThru
+          if (Test-Path $report) { Get-Content $report }
+          if ($p.ExitCode -ne 0 -or !(Test-Path $report)) { throw "Windows test failed ($($p.ExitCode))" }
+          if (!(Get-Content -Raw $report).StartsWith('PASS:')) { throw 'Missing Windows test success' }
   publish:
+    needs: windows-test
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
