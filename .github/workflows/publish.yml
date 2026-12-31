@@ -1,0 +1,39 @@
+name: Publish Windows update
+on:
+  push:
+    branches: [main]
+    paths: [release/version.txt]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: warabey-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download exact files from this commit and publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          get_file() {
+            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/$1?ref=$GITHUB_SHA"
+          }
+          version="$(get_file release/version.txt | tr -d '\r\n')"
+          digest="$(get_file release/sha256.txt | tr -d '\r\n')"
+          [[ "$version" =~ ^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]]
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          get_file release/DoomsdayBot.exe > DoomsdayBot.exe
+          printf '%s  %s\n' "$digest" DoomsdayBot.exe | sha256sum --check -
+          file DoomsdayBot.exe
+          tag="v$version"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "A release with this tag already exists. Refusing to overwrite."
+            exit 1
+          fi
+          gh release create "$tag" DoomsdayBot.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Warabey Farm $version" --notes "Windows x64. Automatic update. Local profiles and templates are preserved." --latest
